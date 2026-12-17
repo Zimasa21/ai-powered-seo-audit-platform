@@ -156,6 +156,41 @@
 </div>
       </section>
 
+      
+<section class="panel audit-panel" id="audits">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">WEBSITE ANALYSIS</p>
+      <h2>Run a website audit</h2>
+      <p>Enter a webpage URL to discover SEO issues and AI readiness opportunities.</p>
+    </div>
+  </div>
+
+  <form id="auditForm">
+    <label for="websiteUrl">Website URL</label>
+
+    <div class="audit-input-row">
+      <input
+        type="url"
+        id="websiteUrl"
+        placeholder="https://example.com"
+        required
+      >
+
+      <button type="submit" id="analyseButton">
+        Analyse Website
+      </button>
+    </div>
+
+    <p id="formMessage" role="status"></p>
+  </form>
+</section>
+
+<section id="auditResults" class="panel" hidden>
+  <h2>Website audit results</h2>
+  <div id="auditResultsContent"></div>
+</section>
+
       <section class="metric-grid" aria-label="SEO metrics">
         <article class="metric-card">
           <div class="metric-top"><span>SEO health score</span><span class="metric-icon"><i data-lucide="heart-pulse"></i></span></div>
