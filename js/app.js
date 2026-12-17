@@ -122,46 +122,212 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
 
+  
   // ==========================================
-  // WEBSITE SEO AUDIT FORM
+  // WEBSITE SEO AUDIT FORM - API CONNECTION
   // ==========================================
 
   const form = document.getElementById("auditForm");
   const urlInput = document.getElementById("websiteUrl");
   const message = document.getElementById("formMessage");
+  const analyseButton = document.getElementById("analyseButton");
+  const resultsSection = document.getElementById("auditResults");
+  const resultsContent = document.getElementById("auditResultsContent");
+
+  const API_URL = "http://127.0.0.1:8000/api/analyze";
 
   if (form && urlInput && message) {
 
-    form.addEventListener("submit", (event) => {
+    form.addEventListener("submit", async (event) => {
 
       event.preventDefault();
 
       const enteredUrl = urlInput.value.trim();
+
       let parsedUrl;
 
       try {
         parsedUrl = new URL(enteredUrl);
       } catch {
         message.textContent = "Please enter a valid website URL, including https://";
-        message.classList.add("message-error");
-        urlInput.focus();
         return;
       }
 
       if (!["http:", "https:"].includes(parsedUrl.protocol)) {
-        message.textContent = "Please use a website address beginning with http:// or https://";
-        message.classList.add("message-error");
+        message.textContent = "Please enter an HTTP or HTTPS website URL.";
         return;
       }
 
+      message.textContent = "Analysing your website. Please wait...";
       message.classList.remove("message-error");
 
-      message.textContent =
-        `Website captured: ${parsedUrl.hostname}. The next development step is connecting this form to the audit API.`;
+      analyseButton.disabled = true;
+      analyseButton.textContent = "Analysing...";
+
+      if (resultsSection) {
+        resultsSection.hidden = true;
+      }
+
+      try {
+
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            url: parsedUrl.href
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.detail || "Website analysis failed.");
+        }
+
+        message.textContent = "Website analysis completed successfully.";
+
+        displayAuditResults(data);
+
+      } catch (error) {
+
+        message.textContent = error.message;
+        message.classList.add("message-error");
+
+        console.error("SEO audit error:", error);
+
+      } finally {
+
+        analyseButton.disabled = false;
+        analyseButton.textContent = "Analyse Website";
+
+      }
 
     });
 
   }
+
+
+  // ==========================================
+  // DISPLAY AUDIT RESULTS
+  // ==========================================
+
+  function displayAuditResults(data) {
+
+    if (!resultsSection || !resultsContent) return;
+
+    resultsContent.replaceChildren();
+
+    const aiScore = data.ai_readiness_score ??
+      (data.ai_checks?.length
+        ? Math.round(
+            data.ai_checks.filter(item => item.passed).length /
+            data.ai_checks.length * 100
+          )
+        : 0);
+
+    function addText(parent, tag, text, className = "") {
+      const element = document.createElement(tag);
+      element.textContent = text;
+
+      if (className) {
+        element.className = className;
+      }
+
+      parent.appendChild(element);
+      return element;
+    }
+
+    // Website URL
+    addText(resultsContent, "p", "Website: " + data.url);
+
+    // Scores
+    const scoreGrid = document.createElement("div");
+    scoreGrid.className = "audit-score-grid";
+
+    const seoCard = document.createElement("div");
+    seoCard.className = "audit-score-card";
+
+    addText(seoCard, "h3", "SEO Health Score");
+    addText(seoCard, "p", `${data.seo_health_score}/100`, "audit-score");
+
+    const aiCard = document.createElement("div");
+    aiCard.className = "audit-score-card";
+
+    addText(aiCard, "h3", "AI Readiness Score");
+    addText(aiCard, "p", `${aiScore}/100`, "audit-score");
+
+    scoreGrid.append(seoCard, aiCard);
+    resultsContent.appendChild(scoreGrid);
+
+    // Summary
+    addText(resultsContent, "h3", "Audit summary");
+    addText(resultsContent, "p", `HTTP status: ${data.http_status}`);
+    addText(resultsContent, "p", `Issues found: ${data.issues_count}`);
+    addText(resultsContent, "p", `Content opportunities: ${data.content_opportunities}`);
+
+    // SEO checks
+    addText(resultsContent, "h3", "SEO checks");
+
+    (data.checks || []).forEach(check => {
+      const row = document.createElement("div");
+      row.className = "audit-result-row";
+
+      addText(row, "strong", check.name);
+      addText(
+        row,
+        "span",
+        check.passed ? "Passed" : "Needs attention"
+      );
+      addText(row, "p", check.message);
+
+      resultsContent.appendChild(row);
+    });
+
+    // AI checks
+    addText(resultsContent, "h3", "AI readiness checks");
+
+    (data.ai_checks || []).forEach(check => {
+      const row = document.createElement("div");
+      row.className = "audit-result-row";
+
+      addText(row, "strong", check.name);
+      addText(
+        row,
+        "span",
+        check.passed ? "Passed" : "Needs attention"
+      );
+      addText(row, "p", check.message);
+
+      resultsContent.appendChild(row);
+    });
+
+    // Issues
+    addText(resultsContent, "h3", "Issues and recommendations");
+
+    if (!data.issues?.length) {
+      addText(resultsContent, "p", "No issues were detected.");
+    } else {
+      data.issues.forEach(issue => {
+        const item = document.createElement("div");
+        item.className = "audit-result-row";
+
+        addText(item, "strong", issue.title);
+        addText(item, "p", issue.description);
+        addText(item, "span", "Priority: " + issue.severity);
+
+        resultsContent.appendChild(item);
+      });
+    }
+
+    resultsSection.hidden = false;
+    resultsSection.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  }
+
 
 
   // ==========================================
