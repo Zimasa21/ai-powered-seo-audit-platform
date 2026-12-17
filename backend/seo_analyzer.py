@@ -63,7 +63,7 @@ def fetch_page(url: str):
     }
 
     try:
-        with http.Client(
+        with httpx.Client(
             timeout=15.0,
             follow_redirects=False,
             headers=headers,
@@ -107,15 +107,15 @@ def fetch_page(url: str):
                     str(response.url),
                 )
 
-    except http.TimeoutException:
+    except httpx.TimeoutException:
         raise ValueError("The website took too long to respond.")
 
-    except http.HTTPStatusError as error:
+    except httpx.HTTPStatusError as error:
         raise ValueError(
             f"The website returned HTTP status {error.response.status_code}."
         )
 
-    except http.RequestError:
+    except httpx.RequestError:
         raise ValueError("Could not connect to this website.")
 
 
