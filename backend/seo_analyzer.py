@@ -615,13 +615,13 @@ def analyse_html(html: str, url: str, status_code: int):
 
 ai_total_checks = len(ai_checks)
 
- ai_passed_checks = sum(
-     1 for item in ai_checks if item["passed"]
- )
+ai_passed_checks = sum(
+    1 for item in ai_checks if item["passed"]
+)
 
- ai_readiness_score = round(
-     (ai_passed_checks / ai_total_checks) * 100
- ) if ai_total_checks else 0
+ai_readiness_score = round(
+    (ai_passed_checks / ai_total_checks) * 100
+) if ai_total_checks else 0
     
     return {
         "url": url,
